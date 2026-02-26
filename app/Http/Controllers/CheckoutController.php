@@ -49,6 +49,12 @@ class CheckoutController extends Controller
 
         $validated = $request->validated();
 
+        // Handle Yape Comprobante Upload
+        $comprobantePath = null;
+        if ($request->hasFile('comprobante')) {
+            $comprobantePath = $request->file('comprobante')->store('comprobantes/yape', 'public');
+        }
+
         // Build cart array for SaleService
         $cartItems = $this->cart->items()->map(fn($item) => [
             'id' => $item['id'],
@@ -75,6 +81,9 @@ class CheckoutController extends Controller
                 'telefono_repartidor' => $validated['telefono_repartidor'] ?? null,
                 'empresa_delivery' => $validated['empresa_delivery'] ?? null,
                 'placa_vehiculo' => $validated['placa_vehiculo'] ?? null,
+
+                // Yape specific
+                'comprobante_yape' => $comprobantePath,
             ]);
 
             $this->cart->clear();

@@ -16,7 +16,7 @@ class CheckoutRequest extends FormRequest
         $esMiDelivery = $this->input('tipo_entrega') === 'mi_delivery';
 
         return [
-            'tipo_entrega' => ['required', 'in:recojo_tienda,mi_delivery'],
+            'tipo_entrega' => ['required', 'in:recojo_tienda,mi_delivery,envio_domicilio'],
             'payment_method_id' => ['required', 'integer', 'exists:payment_methods,id'],
 
             // Datos del repartidor — obligatorios cuando es "mi_delivery"
@@ -25,6 +25,14 @@ class CheckoutRequest extends FormRequest
             'telefono_repartidor' => [$esMiDelivery ? 'required' : 'nullable', 'string', 'max:20'],
             'empresa_delivery' => [$esMiDelivery ? 'required' : 'nullable', 'string', 'max:120'],
             'placa_vehiculo' => ['nullable', 'string', 'max:20'],
+
+            // Yape proof of payment — required only if Yape (ID 3) is selected
+            'comprobante' => [
+                $this->input('payment_method_id') == 3 ? 'required' : 'nullable',
+                'image',
+                'mimes:jpeg,png,jpg',
+                'max:4096'
+            ],
         ];
     }
 
@@ -39,6 +47,8 @@ class CheckoutRequest extends FormRequest
             'dni_repartidor.required' => 'El DNI o identificación del repartidor es obligatorio.',
             'telefono_repartidor.required' => 'El teléfono del repartidor es obligatorio.',
             'empresa_delivery.required' => 'La empresa de delivery es obligatoria.',
+            'comprobante.required' => 'Debes subir el comprobante de pago de Yape para continuar.',
+            'comprobante.image' => 'El comprobante debe ser una imagen válida.',
         ];
     }
 }

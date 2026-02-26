@@ -37,6 +37,7 @@ class Sale extends Model
         'telefono_repartidor',
         'empresa_delivery',
         'placa_vehiculo',
+        'comprobante_yape',
     ];
 
     protected $casts = [
@@ -59,6 +60,7 @@ class Sale extends Model
     ];
 
     const TIPOS_ENTREGA = [
+        'envio_domicilio' => 'Envío a domicilio',
         'recojo_tienda' => 'Recojo en tienda',
         'mi_delivery' => 'Mi delivery recoge en tienda',
     ];
@@ -72,7 +74,49 @@ class Sale extends Model
 
     public function estadoLabel(): string
     {
+        $hasPayment = $this->comprobante_yape || ($this->relationLoaded('payments') ? $this->payments->isNotEmpty() : $this->payments()->exists());
+
+        if ($this->estado === 'pendiente_pago' && $hasPayment) {
+            return 'En verificación (Pago)';
+        }
         return self::ESTADOS[$this->estado] ?? ucfirst($this->estado);
+    }
+
+    public function estadoBadgeClass(): string
+    {
+        $hasPayment = $this->comprobante_yape || ($this->relationLoaded('payments') ? $this->payments->isNotEmpty() : $this->payments()->exists());
+
+        if ($this->estado === 'pendiente_pago' && $hasPayment) {
+            return 'bg-info bg-opacity-25 text-info border border-info';
+        }
+
+        return match ($this->estado) {
+            'pendiente_pago', 'pendiente' => 'bg-pending',
+            'pagado', 'entregado' => 'bg-completed',
+            'preparando', 'enviado' => 'bg-shipping',
+            'cancelado' => 'bg-cancelled',
+            default => 'bg-secondary text-white'
+        };
+    }
+
+    public function estadoIcon(): string
+    {
+        $hasPayment = $this->comprobante_yape || ($this->relationLoaded('payments') ? $this->payments->isNotEmpty() : $this->payments()->exists());
+
+        if ($this->estado === 'pendiente_pago' && $hasPayment) {
+            return 'fa-search-dollar';
+        }
+
+        return match ($this->estado) {
+            'pendiente_pago' => 'fa-wallet',
+            'pendiente' => 'fa-clock',
+            'pagado' => 'fa-check-circle',
+            'preparando' => 'fa-box-open',
+            'enviado' => 'fa-truck-fast',
+            'entregado' => 'fa-house-circle-check',
+            'cancelado' => 'fa-circle-xmark',
+            default => 'fa-question-circle'
+        };
     }
 
     public function estadoPedidoLabel(): string

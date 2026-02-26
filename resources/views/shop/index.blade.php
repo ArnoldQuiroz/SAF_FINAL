@@ -457,7 +457,7 @@
                 display: flex;
                 flex-direction: column;
                 gap: 18px;
-                z-index: 2;
+                z-index: 10; /* Increased z-index */
             }
 
             .action-btn {
@@ -535,7 +535,7 @@
 
                 <div class="feed-actions">
                     <div class="text-center">
-                        <button class="action-btn" onclick="addToCart({{ $product->id }})" {{ $product->stock <= 0 ? 'disabled' : '' }}>
+                        <button class="action-btn" onclick="openSizeModal({{ $product->id }})" {{ $product->stock <= 0 ? 'disabled' : '' }}>
                             <i class="fas fa-plus"></i>
                         </button>
                         <span class="small text-white mt-1 d-block" style="font-size:0.65rem;">Agregar</span>
@@ -912,50 +912,6 @@
             </div>
 
 
-    {{-- ===== SIZE SELECTION MODAL ===== --}}
-    <div class="modal fade" id="sizeModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-                <div class="modal-header border-0 bg-dark text-white py-3">
-                    <h5 class="modal-title fw-bold">Seleccionar Talla</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-4">
-                    <div id="modalLoading" class="text-center py-4">
-                        <div class="spinner-border text-primary" role="status"></div>
-                        <p class="mt-2 text-muted">Cargando opciones...</p>
-                    </div>
-                    
-                    <div id="modalContent" style="display: none;">
-                        <h6 id="modalProductName" class="fw-bold mb-1 fs-5"></h6>
-                        <p id="modalProductPrice" class="text-accent fw-bold mb-3"></p>
-                        
-                        <div id="colorSection" class="mb-3">
-                            <label class="small fw-bold text-uppercase text-muted mb-2">Selecciona Color:</label>
-                            <div id="colorOptionsGrid" class="d-flex flex-wrap gap-2">
-                                <!-- Colores via JS -->
-                            </div>
-                        </div>
-
-                        <div id="sizeSection" class="mb-4" style="display: none;">
-                            <label class="small fw-bold text-uppercase text-muted mb-2">Selecciona Talla:</label>
-                            <div id="sizeOptionsGrid" class="d-flex flex-wrap gap-2">
-                                <!-- Tallas via JS -->
-                            </div>
-                        </div>
-                        
-                        <input type="hidden" id="selectedProductId">
-                        <input type="hidden" id="selectedColorId">
-                        <input type="hidden" id="selectedTallaId">
-                        
-                        <button type="button" id="btnConfirmSize" class="btn btn-dark w-100 py-3 fw-bold" style="border-radius: 12px;" disabled onclick="confirmSizeAndAdd()">
-                            Agregar al Carrito
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
 
     {{-- ===== TOAST NOTIFICATION ===== --}}
     <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 2000;">
@@ -984,155 +940,6 @@
             }
         }
 
-        const sizeModal = new bootstrap.Modal(document.getElementById('sizeModal'));
-        const cartToast = new bootstrap.Toast(document.getElementById('cartToast'));
-
-        let currentColorsData = [];
-
-        function addToCart(productId, hasSizes) {
-            if (hasSizes) {
-                openSizeModal(productId);
-            } else {
-                sendAddToCart(productId);
-            }
-        }
-
-        function openSizeModal(productId) {
-            document.getElementById('selectedProductId').value = productId;
-            document.getElementById('selectedColorId').value = '';
-            document.getElementById('selectedTallaId').value = '';
-            
-            const btnConfirm = document.getElementById('btnConfirmSize');
-            btnConfirm.disabled = true;
-            btnConfirm.innerHTML = 'Agregar al Carrito';
-            
-            document.getElementById('modalLoading').style.display = 'block';
-            document.getElementById('modalContent').style.display = 'none';
-            document.getElementById('sizeSection').style.display = 'none';
-            document.getElementById('colorOptionsGrid').innerHTML = '';
-            document.getElementById('sizeOptionsGrid').innerHTML = '';
-            
-            sizeModal.show();
-
-            fetch(`/shop/product/${productId}/tallas`)
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        document.getElementById('modalProductName').textContent = data.product_name;
-                        document.getElementById('modalProductPrice').textContent = `S/ ${data.product_price.toFixed(2)}`;
-                        currentColorsData = data.colors;
-
-                        const colorGrid = document.getElementById('colorOptionsGrid');
-                        if (data.colors.length === 0) {
-                            colorGrid.innerHTML = '<p class="text-danger small">No hay opciones disponibles.</p>';
-                        } else {
-                            data.colors.forEach(c => {
-                                const chip = document.createElement('div');
-                                chip.className = 'color-chip';
-                                chip.title = c.color_nombre;
-                                chip.style.backgroundColor = c.color_hex;
-                                chip.onclick = () => selectColorItem(chip, c.color_id);
-                                colorGrid.appendChild(chip);
-                            });
-                        }
-                        document.getElementById('modalLoading').style.display = 'none';
-                        document.getElementById('modalContent').style.display = 'block';
-                    }
-                }).catch(err => {
-                    console.error(err);
-                    alert("Error al cargar las opciones.");
-                    sizeModal.hide();
-                });
-        }
-
-        function selectColorItem(element, colorId) {
-            document.querySelectorAll('.color-chip').forEach(el => el.classList.remove('active'));
-            element.classList.add('active');
-            
-            document.getElementById('selectedColorId').value = colorId;
-            document.getElementById('selectedTallaId').value = '';
-            document.getElementById('btnConfirmSize').disabled = true;
-
-            const colorData = currentColorsData.find(c => c.color_id == colorId);
-            const sizeGrid = document.getElementById('sizeOptionsGrid');
-            sizeGrid.innerHTML = '';
-
-            if (colorData && colorData.tallas.length > 0) {
-                colorData.tallas.forEach(t => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'btn btn-outline-dark px-3 py-2 fw-bold size-chip';
-                    btn.style.borderRadius = '10px';
-                    btn.style.minWidth = '60px';
-                    if (t.stock <= 0) {
-                        btn.disabled = true;
-                        btn.innerHTML = `${t.nombre} <br><small style="font-size:0.6rem;">Agotado</small>`;
-                    } else {
-                        btn.textContent = t.nombre;
-                        btn.onclick = () => selectSizeItem(btn, t.id);
-                    }
-                    sizeGrid.appendChild(btn);
-                });
-                document.getElementById('sizeSection').style.display = 'block';
-            }
-        }
-
-        function selectSizeItem(element, tallaId) {
-            document.querySelectorAll('.size-chip').forEach(el => el.classList.remove('btn-dark', 'text-white'));
-            document.querySelectorAll('.size-chip').forEach(el => el.classList.add('btn-outline-dark'));
-            element.classList.remove('btn-outline-dark');
-            element.classList.add('btn-dark', 'text-white');
-            document.getElementById('selectedTallaId').value = tallaId;
-            document.getElementById('btnConfirmSize').disabled = false;
-        }
-
-        function confirmSizeAndAdd() {
-            const productId = document.getElementById('selectedProductId').value;
-            const colorId = document.getElementById('selectedColorId').value;
-            const tallaId = document.getElementById('selectedTallaId').value;
-            
-            if (!tallaId) return;
-            
-            const btn = document.getElementById('btnConfirmSize');
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Agregando...';
-            sendAddToCart(productId, tallaId, colorId);
-        }
-
-        function sendAddToCart(productId, tallaId = null, colorId = null) {
-            const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            fetch("{{ route('cart.store') }}", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": token, "Accept": "application/json" },
-                body: JSON.stringify({ product_id: productId, talla_id: tallaId, color_id: colorId, quantity: 1 })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    document.getElementById('toastMessage').textContent = data.message;
-                    cartToast.show();
-                    const badges = document.querySelectorAll('.cart-badge, .fc-badge');
-                    badges.forEach(b => {
-                        b.textContent = data.count;
-                        b.style.display = data.count > 0 ? 'flex' : 'none';
-                    });
-                    sizeModal.hide();
-                } else {
-                    alert(data.message || "Error al agregar al carrito");
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                alert("Error de conexión.");
-            })
-            .finally(() => {
-                const btn = document.getElementById('btnConfirmSize');
-                if (btn) {
-                    btn.innerHTML = 'Agregar al Carrito';
-                    btn.disabled = false;
-                }
-            });
-        }
     </script>
     <style>
         .size-chip { transition: all 0.2s ease; margin-bottom: 5px; }

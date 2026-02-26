@@ -338,18 +338,6 @@
 @endpush
 
 @php
-    $statusConfig = [
-        'pendiente_pago' => ['label' => 'Por Pagar', 'class' => 'bg-pending', 'icon' => 'fa-wallet'],
-        'pendiente' => ['label' => 'Pendiente', 'class' => 'bg-pending', 'icon' => 'fa-clock'],
-        'pagado' => ['label' => 'Confirmado', 'class' => 'bg-completed', 'icon' => 'fa-check-circle'],
-        'preparando' => ['label' => 'Empacando', 'class' => 'bg-shipping', 'icon' => 'fa-box-open'],
-        'enviado' => ['label' => 'En Camino', 'class' => 'bg-shipping', 'icon' => 'fa-truck-fast'],
-        'entregado' => ['label' => 'Entregado', 'class' => 'bg-completed', 'icon' => 'fa-house-circle-check'],
-        'cancelado' => ['label' => 'Cancelado', 'class' => 'bg-cancelled', 'icon' => 'fa-circle-xmark'],
-    ];
-
-    $cfg = $statusConfig[$sale->estado] ?? ['label' => $sale->estado, 'class' => 'bg-secondary', 'icon' => 'fa-question-circle'];
-
     $timelineSteps = [
         ['key' => 'pendiente_pago', 'label' => 'Pedido'],
         ['key' => 'pagado', 'label' => 'Confirmado'],
@@ -397,9 +385,20 @@
                     <h2>{{ $sale->numero_boleta ?: 'Pedido #' . str_pad($sale->id, 5, '0', STR_PAD_LEFT) }}</h2>
                     <div class="order-date">Realizado el {{ $sale->date->format('d \d\e F, Y \a \l\a\s H:i') }}</div>
 
-                    <div class="status-badge-detail {{ $cfg['class'] }}">
-                        <i class="fas {{ $cfg['icon'] }} me-2"></i> {{ $cfg['label'] }}
+                    <div class="status-badge-detail {{ $sale->estadoBadgeClass() }}">
+                        <i class="fas {{ $sale->estadoIcon() }} me-2"></i> {{ $sale->estadoLabel() }}
                     </div>
+
+                        @php $hasAnyPayment = $sale->comprobante_yape || $sale->payments()->exists(); @endphp
+
+                    @if($sale->estado === 'pendiente_pago' && !$hasAnyPayment)
+                        <div class="mt-4">
+                            <button type="button" class="btn btn-warning fw-bold px-4 py-2 rounded-pill shadow-sm"
+                                data-bs-toggle="modal" data-bs-target="#yapeModal" onclick="initYapeQR()">
+                                <i class="fas fa-wallet me-2"></i> COMPLETAR PAGO / SUBIR COMPROBANTE
+                            </button>
+                        </div>
+                    @endif
                 </div>
 
                 {{-- Tracking --}}
@@ -471,6 +470,15 @@
                                     </div>
                                 @endforeach
                                 <div class="small text-muted">Transacción verificada de forma segura.</div>
+                                @if($sale->comprobante_yape)
+                                    <div class="mt-3 p-2 border rounded bg-light">
+                                        <div class="small fw-bold mb-1 text-primary">Tu comprobante enviado:</div>
+                                        <a href="{{ asset('storage/' . $sale->comprobante_yape) }}" target="_blank">
+                                            <img src="{{ asset('storage/' . $sale->comprobante_yape) }}" class="img-fluid rounded"
+                                                style="max-height: 120px;" alt="Comprobante">
+                                        </a>
+                                    </div>
+                                @endif
                             @else
                                 <div class="text-warning small"><i class="fas fa-clock me-1"></i> Pendiente de verificación de
                                     pago.</div>
@@ -530,4 +538,159 @@
 
         </div>
     </div>
+
+    {{-- 🟣 YAPE PREMIUM MODAL ────────────────────────────────────────── --}}
+    <div class="modal fade" id="yapeModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header border-0 text-white p-4" style="background: #6A00FF;">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fas fa-mobile-alt me-2"></i>Pagar con Yape
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <div class="mb-4">
+                        <div class="badge bg-light text-dark p-2 rounded-pill mb-2 px-3 border">
+                            <span class="opacity-75">Monto total:</span>
+                            <span class="fw-bold h5 mb-0 text-primary ms-1">S/ {{ number_format($sale->total, 2) }}</span>
+                        </div>
+                        <h4 class="fw-bold mb-1">StyleBox Official</h4>
+                        <p class="text-muted small">Escanea el QR o yapea directamente</p>
+                    </div>
+
+                    {{-- QR Container --}}
+                    <a href="yape:pay?cel=915142871" class="text-decoration-none d-block">
+                        <div class="qr-container bg-white p-3 rounded-4 shadow-sm border mx-auto mb-2 d-flex align-items-center justify-content-center"
+                            style="width: 220px; height: 220px;">
+                            <div id="yape-qr-code"></div>
+                        </div>
+                        <div class="small text-primary mb-3"><i class="fas fa-external-link-alt me-1"></i> Pulsa aquí para
+                            abrir Yape</div>
+                    </a>
+
+                    <div class="p-3 bg-light rounded-4 mb-4 border border-dashed">
+                        <div class="small opacity-75 mb-1">Número de celular:</div>
+                        <div class="h4 fw-bold text-dark mb-2">915 142 871</div>
+                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3"
+                            onclick="copyYapeNumber()">
+                            <i class="fas fa-copy me-1"></i> Copiar número
+                        </button>
+                    </div>
+
+                    {{-- Proof Upload --}}
+                    <form id="yape-proof-form" action="{{ route('historial.upload_proof', $sale) }}" method="POST"
+                        enctype="multipart/form-data">
+                        @csrf
+                        <div class="text-start mb-4">
+                            <label class="form-label fw-bold small mb-2">
+                                <i class="fas fa-camera me-1"></i> Sube tu captura de pago
+                            </label>
+                            <input type="file" class="form-control form-control-sm rounded-3 border-2"
+                                id="yape-comprobante-input" name="comprobante" accept="image/*"
+                                onchange="previewProof(this)" required>
+                            <div class="mt-2 d-none" id="yape-proof-preview">
+                                <img src="" alt="Preview" class="img-thumbnail rounded-3" style="max-height: 100px;">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-lg w-100 rounded-4 fw-bold shadow-sm transition"
+                            style="background: #6A00FF; color: #fff;" id="btn-yape-confirm">
+                            YA PAGUÉ, ENVIAR COMPROBANTE
+                        </button>
+                    </form>
+                </div>
+                <div class="modal-footer border-0 bg-light p-3 justify-content-center">
+                    <small class="text-muted"><i class="fas fa-shield-alt text-success me-1"></i> Transacción protegida por
+                        StyleBox Security</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @push('scripts')
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+        <script>
+            // Initialize QR Code generator
+            const yapeTotal = {{ $sale->total }};
+            const yapePhone = '915142871';
+            let qrcodeInstance = null;
+
+            function initYapeQR() {
+                setTimeout(() => {
+                    const container = document.getElementById('yape-qr-code');
+                    container.innerHTML = '';
+                    qrcodeInstance = new QRCode(container, {
+                        text: `yape:pay?cel=${yapePhone}&amt=${yapeTotal}&msg=StyleBox-Order-${yapeTotal}`,
+                        width: 200,
+                        height: 200,
+                        colorDark: "#111111",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.H
+                    });
+                }, 300);
+            }
+
+            function copyYapeNumber() {
+                navigator.clipboard.writeText("915142871");
+                alert("Número copiado: 915142871");
+            }
+
+            function previewProof(input) {
+                if (input.files && input.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        const preview = document.getElementById('yape-proof-preview');
+                        preview.classList.remove('d-none');
+                        preview.querySelector('img').src = e.target.result;
+                    }
+                    reader.readAsDataURL(input.files[0]);
+                }
+            }
+
+            document.getElementById('yape-proof-form').addEventListener('submit', function () {
+                const btn = document.getElementById('btn-yape-confirm');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>ENVIANDO...';
+            });
+        </script>
+
+        <style>
+            #yapeModal .form-control:focus {
+                border-color: #6A00FF;
+                box-shadow: 0 0 0 0.25rem rgba(106, 0, 255, 0.1);
+            }
+
+            #yapeModal .btn:hover {
+                transform: translateY(-2px);
+                filter: brightness(1.1);
+            }
+
+            .qr-container #yape-qr-code img {
+                max-width: 100%;
+                height: auto;
+            }
+
+            .bg-pending {
+                background-color: #fef3c7;
+                color: #92400e;
+            }
+
+            .bg-completed {
+                background-color: #dcfce7;
+                color: #166534;
+            }
+
+            .bg-shipping {
+                background-color: #dbeafe;
+                color: #1e40af;
+            }
+
+            .bg-cancelled {
+                background-color: #fee2e2;
+                color: #991b1b;
+            }
+        </style>
+    @endpush
 @endsection

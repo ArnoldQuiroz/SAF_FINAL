@@ -126,6 +126,8 @@ class SaleService
                 'telefono_repartidor' => $esMiDelivery ? ($data['telefono_repartidor'] ?? null) : null,
                 'empresa_delivery' => $esMiDelivery ? ($data['empresa_delivery'] ?? null) : null,
                 'placa_vehiculo' => $esMiDelivery ? ($data['placa_vehiculo'] ?? null) : null,
+                'comprobante_yape' => $data['comprobante_yape'] ?? null,
+                'estado' => 'pendiente_pago',
                 'estado_pedido' => 'pendiente_pago',
             ]);
 

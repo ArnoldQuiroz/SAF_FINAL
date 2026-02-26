@@ -17,6 +17,7 @@
         </li>
 
         {{-- OPERACIONES --}}
+        @role('admin|vendedor')
         <li class="nav-item-header">Operaciones</li>
 
         <li>
@@ -32,6 +33,7 @@
                 <span>Clientes</span>
             </a>
         </li>
+        @endrole
 
         @can('pedidos.virtuales.manage')
             <li>
@@ -46,6 +48,7 @@
         {{-- CATÁLOGO --}}
         <li class="nav-item-header">Catálogo</li>
 
+        @role('admin|vendedor')
         <li>
             <a href="{{ route('products.index') }}"
                 class="nav-link {{ request()->routeIs('products.*') ? 'active' : '' }}">
@@ -60,6 +63,7 @@
                 <span>Unidades de Medida</span>
             </a>
         </li>
+        @endrole
         <li>
             <a href="{{ route('shop.index') }}" class="nav-link {{ request()->routeIs('shop.*') ? 'active' : '' }}">
                 <i class="fas fa-store"></i>

@@ -119,4 +119,39 @@ class HistorialController extends Controller
 
         return redirect()->route('cart.index')->with('success', "Se han agregado {$itemsAdded} productos de tu pedido anterior.");
     }
+
+    /**
+     * Upload Yape proof for an existing pending order.
+     */
+    public function uploadProof(Request $request, Sale $sale)
+    {
+        // Security check
+        if ($sale->buyer_id !== Auth::id()) {
+            abort(403);
+        }
+
+        // Validate
+        $request->validate([
+            'comprobante' => 'required|image|mimes:jpeg,png,jpg|max:4096'
+        ], [
+            'comprobante.required' => 'Debes adjuntar una imagen del comprobante.',
+            'comprobante.image' => 'El archivo debe ser una imagen válida.'
+        ]);
+
+        try {
+            if ($request->hasFile('comprobante')) {
+                $path = $request->file('comprobante')->store('comprobantes/yape', 'public');
+                $sale->update([
+                    'comprobante_yape' => $path,
+                    // If it was already pending_payment, it stays there but now has proof
+                ]);
+
+                return redirect()->back()->with('success', '¡Comprobante enviado con éxito! Estamos verificando tu pago.');
+            }
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Error al subir el comprobante: ' . $e->getMessage());
+        }
+
+        return redirect()->back()->with('error', 'No se seleccionó ningún archivo.');
+    }
 }

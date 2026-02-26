@@ -83,6 +83,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/historial', [\App\Http\Controllers\HistorialController::class, 'index'])->name('historial.index');
     Route::get('/historial/{sale}', [\App\Http\Controllers\HistorialController::class, 'show'])->name('historial.show');
     Route::post('/historial/{sale}/repetir', [\App\Http\Controllers\HistorialController::class, 'repeatOrder'])->name('historial.repeat');
+    Route::post('/historial/{sale}/upload-proof', [\App\Http\Controllers\HistorialController::class, 'uploadProof'])->name('historial.upload_proof');
 
     // ── Perfil de Usuario ────────────────────────────────
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

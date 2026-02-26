@@ -492,14 +492,12 @@
     $totalSpent = Auth::user()->purchases()->where('estado', '!=', 'cancelado')->sum('total');
     $deliveredCount = Auth::user()->purchases()->where('estado', 'entregado')->count();
 
-    $statusConfig = [
-        'pendiente_pago' => ['label' => 'Por Pagar', 'class' => 'bg-pending', 'icon' => 'fa-wallet'],
-        'pendiente' => ['label' => 'Pendiente', 'class' => 'bg-pending', 'icon' => 'fa-clock'],
-        'pagado' => ['label' => 'Confirmado', 'class' => 'bg-completed', 'icon' => 'fa-check-circle'],
-        'preparando' => ['label' => 'Empacando', 'class' => 'bg-shipping', 'icon' => 'fa-box-open'],
-        'enviado' => ['label' => 'En Camino', 'class' => 'bg-shipping', 'icon' => 'fa-truck-fast'],
-        'entregado' => ['label' => 'Entregado', 'class' => 'bg-completed', 'icon' => 'fa-house-circle-check'],
-        'cancelado' => ['label' => 'Cancelado', 'class' => 'bg-cancelled', 'icon' => 'fa-circle-xmark'],
+    $timelineSteps = [
+        ['key' => 'pendiente_pago', 'label' => 'Pedido'],
+        ['key' => 'pagado', 'label' => 'Confirmado'],
+        ['key' => 'preparando', 'label' => 'Empacando'],
+        ['key' => 'enviado', 'label' => 'En Camino'],
+        ['key' => 'entregado', 'label' => 'Entregado']
     ];
 
     $timelineSteps = [
@@ -583,7 +581,6 @@
             <div class="orders-wrapper">
                 @forelse($purchases as $sale)
                     @php
-                        $cfg = $statusConfig[$sale->estado] ?? $statusConfig['pendiente'];
                         $isCancelled = $sale->estado === 'cancelado';
                     @endphp
                     <div class="order-card-premium">
@@ -592,7 +589,8 @@
                                 <div class="meta-item">
                                     <div class="label">Pedido</div>
                                     <div class="order-id-badge">
-                                        {{ $sale->numero_boleta ?: '#' . str_pad($sale->id, 5, '0', STR_PAD_LEFT) }}</div>
+                                        {{ $sale->numero_boleta ?: '#' . str_pad($sale->id, 5, '0', STR_PAD_LEFT) }}
+                                    </div>
                                 </div>
                                 <div class="meta-item d-none d-sm-block">
                                     <div class="label">Fecha</div>
@@ -603,9 +601,9 @@
                                     <div class="value">S/ {{ number_format($sale->total, 2) }}</div>
                                 </div>
                             </div>
-                            <div class="badge-status-pro {{ $cfg['class'] }}">
-                                <i class="fas {{ $cfg['icon'] }}"></i>
-                                {{ $cfg['label'] }}
+                            <div class="badge-status-pro {{ $sale->estadoBadgeClass() }}">
+                                <i class="fas {{ $sale->estadoIcon() }}"></i>
+                                {{ $sale->estadoLabel() }}
                             </div>
                         </div>
 

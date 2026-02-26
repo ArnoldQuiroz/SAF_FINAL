@@ -229,6 +229,24 @@
                                     @endif
                                 </div>
                             </div>
+                            @if($pedido->comprobante_yape)
+                                <div class="col-md-12">
+                                    <label class="small text-muted text-uppercase fw-bold mb-1 d-block">Comprobante Yape</label>
+                                    <div class="p-2 border rounded bg-light">
+                                        <a href="{{ asset('storage/' . $pedido->comprobante_yape) }}" target="_blank">
+                                            <img src="{{ asset('storage/' . $pedido->comprobante_yape) }}" 
+                                                 class="img-fluid rounded shadow-sm" 
+                                                 style="max-height: 250px; cursor: zoom-in;" 
+                                                 alt="Comprobante Yape">
+                                        </a>
+                                        <div class="mt-2 text-center">
+                                            <a href="{{ asset('storage/' . $pedido->comprobante_yape) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-external-link-alt me-1"></i> Abrir en pantalla completa
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
                             <div class="col-md-6">
                                 <label class="small text-muted text-uppercase fw-bold mb-1 d-block">Fecha de Compra</label>
                                 <div class="p-3 border rounded">

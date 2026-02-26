@@ -539,40 +539,40 @@
                             if (pContainer) {
                                 const colors = paymentChart.data.datasets[0].backgroundColor;
                                 pContainer.innerHTML = (data.paymentStats.labels || []).map((l, i) => `
-                                            <div class="d-flex justify-content-between mb-2 small fw-medium">
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <span style="width:10px; height:10px; border-radius:3px; background:${colors[i % colors.length]}"></span>
-                                                    ${l}
+                                                <div class="d-flex justify-content-between mb-2 small fw-medium">
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span style="width:10px; height:10px; border-radius:3px; background:${colors[i % colors.length]}"></span>
+                                                        ${l}
+                                                    </div>
+                                                    <span>S/ ${parseFloat(data.paymentStats.data[i] || 0).toFixed(2)}</span>
                                                 </div>
-                                                <span>S/ ${parseFloat(data.paymentStats.data[i] || 0).toFixed(2)}</span>
-                                            </div>
-                                        `).join('');
+                                            `).join('');
                             }
                         }
 
                         const tbody = document.getElementById('recent-sales-body');
                         if (tbody) {
                             tbody.innerHTML = (data.recentSales || []).map(s => {
-                                const statusClass = s.estado === 'completado' ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning';
+                                const statusClass = (s.estado === 'completado' || s.estado === 'pagado') ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning';
                                 const method = (s.method || '').toLowerCase();
                                 const icon = method.includes('yape') ? 'Y' : (method.includes('tarjeta') ? '💳' : (method.includes('plin') ? 'P' : '💵'));
                                 return `
-                                            <tr>
-                                                <td class="fw-bold text-slate-800">#${s.id}</td>
-                                                <td>
-                                                    <div class="fw-bold">${s.client || 'General'}</div>
-                                                    <div class="text-muted" style="font-size:0.65rem">${s.time || ''}</div>
-                                                </td>
-                                                <td>
-                                                    <div class="d-flex align-items-center gap-2">
-                                                        <div class="method-icon bg-light text-dark border">${icon}</div>
-                                                        <span class="small fw-bold">${s.method || 'N/A'}</span>
-                                                    </div>
-                                                </td>
-                                                <td class="fw-800 text-dark">S/ ${s.total || '0.00'}</td>
-                                                <td><span class="status-badge ${statusClass}">${(s.estado || 'N/A').toUpperCase()}</span></td>
-                                            </tr>
-                                        `;
+                                                <tr>
+                                                    <td class="fw-bold text-slate-800">#${s.id}</td>
+                                                    <td>
+                                                        <div class="fw-bold">${s.client || 'General'}</div>
+                                                        <div class="text-muted" style="font-size:0.65rem">${s.time || ''}</div>
+                                                    </td>
+                                                    <td>
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="method-icon bg-light text-dark border">${icon}</div>
+                                                            <span class="small fw-bold">${s.method || 'N/A'}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td class="fw-800 text-dark">S/ ${s.total || '0.00'}</td>
+                                                    <td><span class="status-badge ${statusClass}">${(s.estado || 'N/A').toUpperCase()}</span></td>
+                                                </tr>
+                                            `;
                             }).join('') || '<tr><td colspan="5" class="text-center py-4">Sin ventas hoy</td></tr>';
                         }
 
@@ -584,16 +584,16 @@
                             } else {
                                 const maxQty = Math.max(...topProducts.map(p => parseFloat(p.total_qty)), 1);
                                 topContainer.innerHTML = topProducts.map(p => `
-                                            <div class="mb-4">
-                                                <div class="d-flex justify-content-between mb-1 small fw-bold text-dark">
-                                                    <span>${p.name}</span>
-                                                    <span class="text-primary">${p.total_qty} u.</span>
+                                                <div class="mb-4">
+                                                    <div class="d-flex justify-content-between mb-1 small fw-bold text-dark">
+                                                        <span>${p.name}</span>
+                                                        <span class="text-primary">${p.total_qty} u.</span>
+                                                    </div>
+                                                    <div class="progress" style="height: 8px; background: #e2e8f0; border-radius: 4px;">
+                                                        <div class="progress-bar rounded-pill" style="width: ${(parseFloat(p.total_qty) / maxQty) * 100}%; background: linear-gradient(90deg, #3b82f6, #6366f1);"></div>
+                                                    </div>
                                                 </div>
-                                                <div class="progress" style="height: 8px; background: #e2e8f0; border-radius: 4px;">
-                                                    <div class="progress-bar rounded-pill" style="width: ${(parseFloat(p.total_qty) / maxQty) * 100}%; background: linear-gradient(90deg, #3b82f6, #6366f1);"></div>
-                                                </div>
-                                            </div>
-                                        `).join('');
+                                            `).join('');
                             }
                         }
                     } catch (err) { console.error(err); }
@@ -625,26 +625,26 @@
 
                     const pDiv = document.getElementById('corte-payments-breakdown');
                     pDiv.innerHTML = (data.payment_breakdown || []).map(p => `
-                                <div class="col-6 col-md-4">
-                                    <div class="p-3 border rounded-3 text-center bg-white shadow-sm">
-                                        <div class="small fw-bold text-muted text-uppercase mb-1" style="font-size:0.6rem;">${p.name}</div>
-                                        <div class="fw-bold fs-5 text-primary">S/ ${parseFloat(p.total || 0).toFixed(2)}</div>
+                                    <div class="col-6 col-md-4">
+                                        <div class="p-3 border rounded-3 text-center bg-white shadow-sm">
+                                            <div class="small fw-bold text-muted text-uppercase mb-1" style="font-size:0.6rem;">${p.name}</div>
+                                            <div class="fw-bold fs-5 text-primary">S/ ${parseFloat(p.total || 0).toFixed(2)}</div>
+                                        </div>
                                     </div>
-                                </div>
-                            `).join('') || '<div class="col-12 text-center text-muted">No hay cobros registrados</div>';
+                                `).join('') || '<div class="col-12 text-center text-muted">No hay cobros registrados</div>';
 
                     const sTbody = document.getElementById('corte-sales-list');
                     sTbody.innerHTML = (data.recent_sales || []).map(s => `
-                                <tr>
-                                    <td class="ps-3 fw-bold">#${s.id}</td>
-                                    <td>${s.hour}</td>
-                                    <td>${s.client}</td>
-                                    <td class="text-end pe-3">
-                                        <span class="fw-bold">S/ ${s.total}</span>
-                                        <div class="small ${s.estado === 'cancelado' ? 'text-danger' : 'text-success'}" style="font-size:0.6rem">${s.estado.toUpperCase()}</div>
-                                    </td>
-                                </tr>
-                            `).join('') || '<tr><td colspan="4" class="text-center py-3 text-muted">Sin movimientos</td></tr>';
+                                    <tr>
+                                        <td class="ps-3 fw-bold">#${s.id}</td>
+                                        <td>${s.hour}</td>
+                                        <td>${s.client}</td>
+                                        <td class="text-end pe-3">
+                                            <span class="fw-bold">S/ ${s.total}</span>
+                                            <div class="small ${s.estado === 'cancelado' ? 'text-danger' : 'text-success'}" style="font-size:0.6rem">${s.estado.toUpperCase()}</div>
+                                        </td>
+                                    </tr>
+                                `).join('') || '<tr><td colspan="4" class="text-center py-3 text-muted">Sin movimientos</td></tr>';
 
                     loading.style.display = 'none';
                     content.style.display = 'block';
@@ -670,16 +670,16 @@
                     loading.style.display = 'none';
                     if (data.list && data.list.length > 0) {
                         list.innerHTML = data.list.map(c => `
-                                    <div class="list-group-item d-flex justify-content-between align-items-center py-3">
-                                        <div>
-                                            <div class="fw-bold text-dark">${c.name}</div>
-                                            <div class="small text-muted"><i class="fas fa-phone-alt me-1"></i> ${c.phone}</div>
+                                        <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                            <div>
+                                                <div class="fw-bold text-dark">${c.name}</div>
+                                                <div class="small text-muted"><i class="fas fa-phone-alt me-1"></i> ${c.phone}</div>
+                                            </div>
+                                            <div class="text-end">
+                                                <div class="badge bg-info-subtle text-info rounded-pill px-3">${c.time}</div>
+                                            </div>
                                         </div>
-                                        <div class="text-end">
-                                            <div class="badge bg-info-subtle text-info rounded-pill px-3">${c.time}</div>
-                                        </div>
-                                    </div>
-                                `).join('');
+                                    `).join('');
                     } else {
                         list.innerHTML = '<div class="text-center py-5 text-muted">No hay clientes captados hoy.</div>';
                     }
@@ -727,14 +727,14 @@
             const toast = document.createElement('div');
             toast.className = 'live-sale-toast';
             toast.innerHTML = `
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="stat-icon bg-success text-white shadow-sm"><i class="fas fa-bolt"></i></div>
-                            <div>
-                                <div class="fw-bold">Actividad en Vivo</div>
-                                <div class="small opacity-75">${message}</div>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="stat-icon bg-success text-white shadow-sm"><i class="fas fa-bolt"></i></div>
+                                <div>
+                                    <div class="fw-bold">Actividad en Vivo</div>
+                                    <div class="small opacity-75">${message}</div>
+                                </div>
                             </div>
-                        </div>
-                    `;
+                        `;
             document.body.appendChild(toast);
             setTimeout(() => toast.classList.add('show'), 100);
             setTimeout(() => {
